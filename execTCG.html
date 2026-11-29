@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executive Trading Card Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,700;0,800;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #07080D;
+    --yellow: #FFCB05;
+    --yellow-deep: #E0A800;
+    --red: #E3350D;
+    --red-deep: #B8280A;
+    --blue: #0A6EBD;
+    --gold-1: #FFF1A8;
+    --gold-2: #E8B923;
+    --gold-3: #9C6B07;
+    --ink: #15161C;
+    --easy: #0B7A3B;
+    --medium: #B45309;
+    --hard: #C42B0A;
+    --card-w: 340px;
+    --card-h: 504px;
+    --display: 'Exo 2', 'Arial Black', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: Inter, system-ui, sans-serif;
+    color: #FFFFFF;
+    background-color: var(--black);
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Neon honeycomb backdrop ---------- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 45% 40% at 12% 30%, rgba(0, 140, 255, 0.55), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 88% 25%, rgba(140, 60, 255, 0.5), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 50% 100%, rgba(227, 53, 13, 0.55), transparent 70%),
+      radial-gradient(ellipse 30% 30% at 80% 80%, rgba(255, 203, 5, 0.35), transparent 70%),
+      radial-gradient(ellipse 30% 30% at 20% 85%, rgba(0, 220, 140, 0.35), transparent 70%),
+      var(--black);
+  }
+  .backdrop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='145.5' viewBox='0 0 84 145.5'%3E%3Cg fill='none' stroke='%2307080D' stroke-width='7'%3E%3Cpath d='M42 0 L84 24.25 L84 72.75 L42 97 L0 72.75 L0 24.25 Z M42 97 L42 145.5'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 84px 145.5px;
+  }
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.5px);
+    background-size: 60px 60px;
+    opacity: 0.25;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    background: rgba(7, 8, 13, 0.92);
+    border-bottom: 4px solid transparent;
+    border-image: linear-gradient(90deg, var(--gold-3), var(--gold-1), var(--gold-2), var(--gold-1), var(--gold-3)) 1;
+  }
+  .header-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-hex {
+    width: 38px;
+    height: 44px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: linear-gradient(135deg, var(--gold-1), var(--gold-2) 50%, var(--gold-3));
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--yellow);
+    text-shadow: 0 2px 0 #1B4F9C, 0 0 18px rgba(255, 203, 5, 0.35);
+  }
+  .tagline { margin: 0; font-size: 13px; color: #C7CEDF; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- Countdown timer (kept quiet until it matters) ---------- */
+  .timer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: border-color 0.2s ease;
+  }
+  .t-label {
+    padding: 0 6px 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8A93AA;
+  }
+  .t-display {
+    min-width: 58px;
+    text-align: center;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #DCE2F0;
+  }
+  .timer.is-running .t-display { color: #FFFFFF; }
+  .timer.is-warning .t-display { color: #FF6A3D; }
+  .timer.is-done { border-color: rgba(255, 106, 61, 0.7); }
+  .timer.is-done .t-display { color: #FF6A3D; animation: blink 0.6s steps(2, start) 6; }
+  @keyframes blink { to { visibility: hidden; } }
+  .t-btn, .t-go {
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: #8A93AA;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .t-btn { width: 36px; font: 600 18px/1 Inter, sans-serif; }
+  .t-btn svg { width: 16px; height: 16px; }
+  .t-go { min-width: 58px; padding: 0 10px; font: 600 13px/1 Inter, sans-serif; letter-spacing: 0.02em; }
+  .t-btn:hover, .t-go:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.08); }
+  .t-btn:disabled { opacity: 0.35; cursor: not-allowed; background: transparent; }
+  .t-go.is-running { color: #FFFFFF; }
+  .t-btn:focus-visible, .t-go:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 1px; }
+
+  .counter {
+    margin: 8px 0 0;
+    text-align: center;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #C7CEDF;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+
+  main {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 40px 24px 56px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Card back (deck) ---------- */
+  .back {
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    padding: 10px;
+    background: linear-gradient(160deg, #FFE05A, var(--yellow) 40%, var(--yellow-deep));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  }
+  .back-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 45%, #2F7DE1 0%, #164A9E 45%, #0B2559 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .back-inner::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.07) 0deg 8deg, transparent 8deg 20deg);
+  }
+  .back-emblem {
+    position: relative;
+    width: 96px;
+    height: 110px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: linear-gradient(135deg, var(--gold-1), var(--gold-2) 45%, var(--gold-3));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .back-emblem::after {
+    content: '';
+    width: 62px;
+    height: 72px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: radial-gradient(circle at 40% 35%, #FF6A3D, var(--red) 55%, #7A1606);
+  }
+  .back-logo {
+    position: relative;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 26px;
+    line-height: 1.05;
+    padding: 0 20px;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--yellow);
+    text-shadow: 0 3px 0 #0B2559, 0 0 14px rgba(255, 203, 5, 0.4);
+  }
+
+  .deck {
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    display: block;
+  }
+  .deck:focus-visible { outline: 3px solid var(--yellow); outline-offset: 8px; border-radius: 20px; }
+  .deck .back { position: absolute; inset: 0; transition: transform 0.2s ease; }
+  .deck .back:nth-child(1) { transform: translate(10px, 10px) rotate(3deg); }
+  .deck .back:nth-child(2) { transform: translate(5px, 5px) rotate(1.5deg); }
+  .deck:hover .back:nth-child(3) { transform: translateY(-8px); box-shadow: 0 0 30px rgba(255, 203, 5, 0.55), 0 14px 34px rgba(0, 0, 0, 0.55); }
+  .deck-label {
+    margin: 22px 0 0;
+    text-align: center;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 17px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+  .deck.is-small { --card-w: 150px; --card-h: 210px; }
+  .deck.is-small .back { padding: 6px; border-radius: 10px; }
+  .deck.is-small .back-inner { border-radius: 6px; gap: 8px; }
+  .deck.is-small .back-emblem { width: 44px; height: 50px; }
+  .deck.is-small .back-emblem::after { width: 28px; height: 32px; }
+  .deck.is-small .back-logo { font-size: 12px; padding: 0 8px; text-shadow: 0 2px 0 #0B2559; }
+  .deck.is-small + .deck-label { font-size: 13px; }
+
+  /* ---------- Stage ---------- */
+  .stage { display: none; gap: 36px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+  .stage.is-visible { display: flex; }
+
+  .flip { width: var(--card-w); height: var(--card-h); perspective: 1400px; }
+  .flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(.2, .8, .2, 1);
+  }
+  .flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-face { position: absolute; inset: 0; backface-visibility: hidden; }
+  .flip-front { transform: rotateY(180deg); }
+
+  /* ---------- Trading card ---------- */
+  .tilt { width: 100%; height: 100%; transition: transform 0.15s ease; transform-style: preserve-3d; }
+
+  .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    padding: 10px;
+    background: linear-gradient(160deg, #FFE05A, var(--yellow) 40%, var(--yellow-deep));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 40px var(--glow, rgba(255, 203, 5, 0.25));
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 45%, rgba(160, 220, 255, 0.35) 50%, transparent 62%);
+    background-size: 250% 250%;
+    background-position: 100% 100%;
+    mix-blend-mode: overlay;
+  }
+  .flip.is-flipped .card::after { animation: shine 1.2s 0.5s ease-out both; }
+  @keyframes shine { from { background-position: 100% 100%; } to { background-position: 0 0; } }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    padding: 9px 11px 10px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .card-head { display: flex; align-items: center; gap: 8px; }
+  .tag {
+    padding: 2px 7px 2px 6px;
+    border-radius: 4px 10px 10px 4px;
+    background: var(--band);
+    color: #FFFFFF;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 25px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .types { display: flex; gap: 4px; flex-shrink: 0; }
+  .type {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.45), transparent 55%), var(--type);
+    color: var(--type-ink, #FFFFFF);
+    box-shadow: 0 0 0 2px #FFFFFF, 0 2px 4px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .type svg { width: 16px; height: 16px; display: block; }
+  .art {
+    flex-shrink: 0;
+    padding: 4px;
+    border-radius: 3px;
+    background: linear-gradient(135deg, #F4F4F4, #A9AEB8 35%, #FFFFFF 55%, #8D939F);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  }
+  .art-window {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(160deg, #FFFFFF, var(--art-bg));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .art-placeholder {
+    width: calc(100% - 14px);
+    height: calc(100% - 14px);
+    border: 2px dashed rgba(21, 22, 28, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(21, 22, 28, 0.6);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px;
+  }
+  .title-strip {
+    margin: -3px 6px 0;
+    padding: 2px 10px;
+    background: linear-gradient(90deg, var(--gold-3), var(--gold-1) 30%, var(--gold-2) 70%, var(--gold-3));
+    clip-path: polygon(3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%, 0 50%);
+    text-align: center;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #3A2A00;
+  }
+  .facts { display: flex; flex-direction: column; gap: 1px; }
+  .fact {
+    padding: 5px 2px;
+    border-bottom: 1px solid rgba(21, 22, 28, 0.15);
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 7px;
+    align-items: start;
+  }
+  .orb {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #FFFFFF 0 15%, var(--orb) 55%);
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .fact-label {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .fact-text { grid-column: 2; font-size: 11.3px; line-height: 1.36; }
+  .wr {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 2px solid rgba(21, 22, 28, 0.2);
+    padding-top: 5px;
+  }
+  .wr > div { text-align: center; padding: 0 4px; }
+  .wr > div + div { border-left: 1px solid rgba(21, 22, 28, 0.2); }
+  .wr-label {
+    display: block;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 9.5px;
+    text-transform: lowercase;
+    color: rgba(21, 22, 28, 0.7);
+  }
+  .wr-value { display: block; font-size: 11px; font-weight: 700; margin-top: 1px; }
+  .wr-weak { color: #B8280A; }
+  .wr-resist { color: #0B4F8A; }
+
+  /* ---------- Challenge panel ---------- */
+  .panel { width: 380px; max-width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .pick-heading {
+    margin: 0;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+  .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 16px; }
+  .lvl {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    perspective: 900px;
+    transition: opacity 0.3s ease;
+  }
+  .lvl:disabled { cursor: default; }
+  .lvl.is-dimmed { opacity: 0.35; }
+  .lvl:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 4px; border-radius: 12px; }
+  .lvl-inner {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(.2, .8, .2, 1);
+  }
+  .lvl:not(:disabled):hover .lvl-inner { transform: translateY(-8px); }
+  .lvl.is-flipped .lvl-inner { transform: rotateY(180deg); }
+  .lvl-face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    padding: 6px;
+    background: linear-gradient(160deg, #FFE05A, var(--yellow) 40%, var(--yellow-deep));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  }
+  .lvl:not(:disabled):hover .lvl-face { box-shadow: 0 0 24px var(--lvl), 0 10px 24px rgba(0, 0, 0, 0.5); }
+  .lvl-front { transform: rotateY(180deg); box-shadow: 0 0 28px var(--lvl), 0 10px 24px rgba(0, 0, 0, 0.5); }
+  .lvl-back-inner {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    border-radius: 8px;
+    background: radial-gradient(circle at 50% 42%, var(--lvl) 0%, #164A9E 64%, #0B2559 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .lvl-back-inner::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.08) 0deg 8deg, transparent 8deg 20deg);
+  }
+  .lvl-pips { position: relative; display: flex; gap: 4px; }
+  .pip {
+    display: block;
+    width: 14px;
+    height: 16px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .pip.is-on { background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); }
+  .lvl-name {
+    position: relative;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 20px;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    text-shadow: 0 2px 0 #0B2559, 0 0 10px rgba(0, 0, 0, 0.45);
+  }
+  .lvl-front-inner {
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(170deg, #FFFFFF, #FFF4D0);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lvl-band {
+    padding: 4px 6px;
+    background: var(--lvl);
+    color: #FFFFFF;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .lvl-word {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    text-align: center;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 21px;
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .actions { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 8px;
+    padding: 10px 14px;
+    background: rgba(7, 8, 13, 0.45);
+    font: 600 14px/1.2 Inter, sans-serif;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+  .btn-red { border: 1px solid rgba(255, 255, 255, 0.25); color: #C7CEDF; }
+  .btn-red:hover { border-color: rgba(255, 255, 255, 0.6); color: #FFFFFF; }
+  .btn-yellow { border: 1px solid rgba(255, 203, 5, 0.55); color: var(--yellow); }
+  .btn-yellow:hover { border-color: var(--yellow); background: rgba(255, 203, 5, 0.1); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; background: rgba(7, 8, 13, 0.45); }
+
+  .toast {
+    min-height: 20px;
+    margin: 0;
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--yellow);
+    text-align: center;
+  }
+
+  /* Bigger stakeholder card on desktop. zoom scales everything on the card together. */
+  @media (min-width: 1100px) and (min-height: 700px) {
+    main { padding-top: 28px; padding-bottom: 20px; }
+    .flip { zoom: 1.15; }
+  }
+  @media (min-width: 1100px) and (min-height: 820px) {
+    .flip { zoom: 1.3; }
+  }
+  @media (min-width: 1100px) and (min-height: 960px) {
+    .flip { zoom: 1.45; }
+  }
+
+  @media (max-width: 760px) {
+    h1 { font-size: 24px; }
+    main { padding: 24px 16px 40px; gap: 24px; }
+    .deck.is-small, .deck.is-small + .deck-label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flip-inner, .tilt, .deck .back, .lvl-inner { transition: none; }
+    .flip.is-flipped .card::after, .timer.is-done .t-display { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-hex" aria-hidden="true"></span>
+      <div>
+        <h1>Exec Trading Card Game</h1>
+        <p class="tagline">Flip a card. Choose a level. Make a pitch.</p>
+      </div>
+    </div>
+    <div class="timer" id="timer" role="group" aria-label="Pitch preparation timer">
+      <span class="t-label">Prep time</span>
+      <button class="t-btn" id="t-minus" type="button" aria-label="30 seconds less">&minus;</button>
+      <span class="t-display" id="t-display" role="timer">2:00</span>
+      <button class="t-btn" id="t-plus" type="button" aria-label="30 seconds more">+</button>
+      <button class="t-go" id="t-start" type="button">Start</button>
+      <button class="t-btn" id="t-reset" type="button" aria-label="Reset timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<p class="sr-only" id="sr-status" aria-live="polite"></p>
+
+<main>
+  <!-- The deck: big before the first draw, small beside the card afterwards -->
+  <div id="deck-wrap">
+    <button class="deck" id="deck" type="button" aria-label="Draw a card from the deck">
+      <div class="back"><div class="back-inner"><span class="back-emblem"></span><span class="back-logo">Executive Trading Card Game</span></div></div>
+      <div class="back"><div class="back-inner"><span class="back-emblem"></span><span class="back-logo">Executive Trading Card Game</span></div></div>
+      <div class="back"><div class="back-inner"><span class="back-emblem"></span><span class="back-logo">Executive Trading Card Game</span></div></div>
+    </button>
+    <p class="deck-label" id="deck-label">Tap the deck to draw</p>
+    <p class="counter" id="counter" aria-live="polite"></p>
+  </div>
+
+  <!-- The drawn card and its keyword -->
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="flip" id="flip">
+      <div class="flip-inner">
+        <div class="flip-face flip-back">
+          <div class="back"><div class="back-inner"><span class="back-emblem"></span><span class="back-logo">Executive Trading Card Game</span></div></div>
+        </div>
+        <div class="flip-face flip-front">
+          <div class="tilt" id="tilt">
+            <article class="card" id="card">
+              <div class="card-inner">
+                <div class="card-head">
+                  <span class="tag" id="c-tag"></span>
+                  <span class="name" id="c-name"></span>
+                  <span class="types" id="c-types"></span>
+                </div>
+                <div class="art"><div class="art-window" id="c-art"></div></div>
+                <div class="title-strip" id="c-title"></div>
+                <div class="facts">
+                  <div class="fact"><span class="orb" style="--orb:#12A150"></span><span class="fact-label">Strong on</span><span class="fact-text" id="c-strong"></span></div>
+                  <div class="fact"><span class="orb" style="--orb:#6B7280"></span><span class="fact-label">Least interested in</span><span class="fact-text" id="c-least"></span></div>
+                  <div class="fact"><span class="orb" style="--orb:#E3350D"></span><span class="fact-label">Capture tip</span><span class="fact-text" id="c-tip"></span></div>
+                </div>
+                <div class="wr">
+                  <div><span class="wr-label">weakness</span><span class="wr-value wr-weak" id="c-weak"></span></div>
+                  <div><span class="wr-label">resistance</span><span class="wr-value wr-resist" id="c-resist"></span></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="pick-heading" id="pick-heading">Choose your elevator pitch level</p>
+      <div class="levels" role="group" aria-label="Keyword difficulty">
+        <button class="lvl" type="button" data-level="0" style="--lvl: var(--easy)" aria-label="Easier keyword, face down">
+          <span class="lvl-inner">
+            <span class="lvl-face lvl-back"><span class="lvl-back-inner"><span class="lvl-pips"><span class="pip is-on"></span><span class="pip"></span></span><span class="lvl-name">Easier</span></span></span>
+            <span class="lvl-face lvl-front" aria-hidden="true"><span class="lvl-front-inner"><span class="lvl-band">Easier</span><span class="lvl-word"></span></span></span>
+          </span>
+        </button>
+        <button class="lvl" type="button" data-level="1" style="--lvl: var(--hard)" aria-label="Harder keyword, face down">
+          <span class="lvl-inner">
+            <span class="lvl-face lvl-back"><span class="lvl-back-inner"><span class="lvl-pips"><span class="pip is-on"></span><span class="pip is-on"></span></span><span class="lvl-name">Harder</span></span></span>
+            <span class="lvl-face lvl-front" aria-hidden="true"><span class="lvl-front-inner"><span class="lvl-band">Harder</span><span class="lvl-word"></span></span></span>
+          </span>
+        </button>
+      </div>
+      <div class="actions">
+        <button class="btn btn-red" id="again" type="button" disabled>Change level</button>
+        <button class="btn btn-yellow" id="next" type="button">Next card</button>
+      </div>
+      <p class="toast" id="toast" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =========================================================
+   CARD DATA
+   To add your own art, set `image` to a file path or URL,
+   e.g. image: 'images/simplicorn.png'
+   ========================================================= */
+const TIERS = {
+  legendary: { label: 'Legendary',  band: '#9C6B07', panel: 'linear-gradient(170deg, #FFF6CF, #F5D46A 60%, #E8B923)', artBg: '#F5D46A', glow: 'rgba(255, 203, 5, 0.55)' },
+  exco:      { label: 'Group EXCO', band: '#1B4F9C', panel: 'linear-gradient(170deg, #EEF3FC, #BFD0EF 60%, #93AEDF)', artBg: '#BFD0EF', glow: 'rgba(10, 110, 189, 0.5)' },
+  division:  { label: 'Business Line',   band: '#0B6E73', panel: 'linear-gradient(170deg, #EAF8F8, #B4E1E2 60%, #84CACC)', artBg: '#B4E1E2', glow: 'rgba(0, 200, 200, 0.4)' },
+  team:      { label: 'Team',       band: '#2D7A3C', panel: 'linear-gradient(170deg, #EFF8EA, #C4E3B5 60%, #9FCF8B)', artBg: '#C4E3B5', glow: 'rgba(18, 161, 80, 0.4)' }
+};
+
+const CARDS = [
+  {
+    tier: "legendary", name: "Sovereon", title: "Group Chief Executive", image: "img/Sovereon.png",
+    types: ["Dragon", "Psychic"],
+    strong: "Strategy, returns and capital, cost discipline, simplifying the business. Very direct style.",
+    least: "Tech detail, design process, vague language.",
+    tip: "Link projects to their strategic programme.",
+    weak: "Strategy · Cost", resist: "Tech detail · Design process",
+    keywords: ["simplification", "returns"]
+  },
+  {
+    tier: "exco", name: "Metamorphix", title: "Group Chief Operating Officer", image: "img/Metamorphix.png",
+    types: ["Psychic", "Electric"],
+    strong: "Group transformation programmes, organisational change, big-picture structure.",
+    least: "Feature lists, technical detail.",
+    tip: "Show design as how transformation gets adopted, not just UI.",
+    weak: "Strategy · People", resist: "Feature lists · Tech detail",
+    keywords: ["adoption", "transformation"]
+  },
+  {
+    tier: "exco", name: "Vaultaur", title: "Group Chief Financial Officer", image: "img/Vaultaur.png",
+    types: ["Steel", "Ground"],
+    strong: "Cost, revenue, budget discipline.",
+    least: "Client stories with no numbers, “it’s strategic” with nothing behind it.",
+    tip: "Bring a range, not a promise (“saves% of manual checks”).",
+    weak: "Cost · Revenue", resist: "Stories without numbers",
+    keywords: ["shareholders", "cost-to-serve"]
+  },
+  {
+    tier: "legendary", name: "Operalion", title: "Deputy CEO, Retail & Operations", image: "img/Operalion.png",
+    types: ["Normal"],
+    strong: "Client experience, digital and data. Knows good design on sight.",
+    least: "Vague “better experience” claims.",
+    tip: "Show, don’t tell: a before/after screen or a real usage metric.",
+    weak: "Client · Data & AI", resist: "Vague claims",
+    keywords: ["client experience", "self-service"]
+  },
+  {
+    tier: "exco", name: "Fortibeetle", title: "Group Chief Information Officer", image: "img/Fortibeetle.png",
+    types: ["Steel", "Bug"],
+    strong: "Operational resilience, run cost, cybersecurity, fewer systems.",
+    least: "Client delight on its own, quick hacks and “temporary” workarounds.",
+    tip: "Lead with fewer systems, fewer manual steps, fewer incidents.",
+    weak: "Ops · Risk", resist: "Quick hacks",
+    keywords: ["decommission", "siloes"]
+  },
+  {
+    tier: "exco", name: "Empathorn", title: "Group Chief HR Officer", image: "img/Empathorn.png",
+    types: ["Grass", "Fairy"],
+    strong: "People, skills, culture, change management, integrations.",
+    least: "Tech and revenue jargon.",
+    tip: "Talk adoption and skills: who is affected and what they’ll need to learn.",
+    weak: "People · Strategy", resist: "Tech & revenue jargon",
+    keywords: ["skills", "ways of working"]
+  },
+  {
+    tier: "exco", name: "Capitalisk", title: "Co-Head IB, Financing & Advisory", image: "img/Capitalisk.png",
+    types: ["Dragon", "Water"],
+    strong: "Client franchise, winning mandates, long-term relationships.",
+    least: "Tech internals, ops plumbing, short-term framing.",
+    tip: "Name a client segment and the moment that matters to them.",
+    weak: "Client · Revenue", resist: "Tech internals",
+    keywords: ["client onboarding", "mandate"]
+  },
+  {
+    tier: "exco", name: "Voltatick", title: "Co-Head IB, Markets & Digital Assets", image: "img/Voltatick.png",
+    types: ["Electric", "Dark"],
+    strong: "Revenue, speed, competitive edge, innovation and digital assets.",
+    least: "Risk-heavy framing, long roadmaps.",
+    tip: "Speak in edge: time saved per trade, risks reduced, new flow captured.",
+    weak: "Revenue · Data & AI", resist: "Long roadmaps",
+    keywords: ["speed", "time to market"]
+  },
+  {
+    tier: "division", name: "Executaur", title: "Global COO, Investment Bank", image: "img/Executaur.png",
+    types: ["Fighting"],
+    strong: "Delivery plans, dependencies, operational efficiency, cost.",
+    least: "Client “wow” with no delivery plan, new asks that aren’t in the roadmap.",
+    tip: "Bring a sequenced plan and say what it replaces.",
+    weak: "Ops · Cost", resist: "Wow with no plan",
+    keywords: ["siloes", "dependencies"]
+  },
+  {
+    tier: "division", name: "Architectail", title: "Global CIO, Wholesale Bank", image: "img/Architectail.png",
+    types: ["Water"],
+    strong: "Platforms, reuse across regions, architecture, tech cost.",
+    least: "One-off bespoke builds.",
+    tip: "Talk systems, shared components, fewer duplicate apps.",
+    weak: "Tech · Cost", resist: "One-off builds",
+    keywords: ["Zenith", "North Star"]
+  },
+  {
+    tier: "division", name: "Diplomantis", title: "Head of Institutional Client Coverage", image: "img/Diplomantis.png",
+    types: ["Grass"],
+    strong: "Client relationships, revenue, concrete client feedback.",
+    least: "Internal process talk, fluff.",
+    tip: "Quote a real client and what it changes in the relationship.",
+    weak: "Client · Revenue", resist: "Internal process talk",
+    keywords: ["NPS", "share of wallet"]
+  },
+  {
+    tier: "team", name: "Digivern", title: "Chief Digital Officer, Investment Bank", image: "img/Digivern.png",
+    types: ["Electric", "Dragon"],
+    strong: "Client platform adoption, digital, data and AI. Already a design ally.",
+    least: "“Design makes it look nice” framing.",
+    tip: "Arm him as your sponsor: adoption numbers, one key fact, one ask they can escalate.",
+    weak: "Data & AI · Client", resist: "“Design makes it nice”",
+    keywords: ["SG Markets", "adoption"]
+  },
+  {
+    tier: "team", name: "Infrabyte", title: "Technology Leader, Wholesale Platform", image: "img/Infrabyte.png",
+    types: ["Steel", "Electric"],
+    strong: "Architecture, domain-driven design, incremental change on large legacy systems.",
+    least: "Big-bang rewrites, greenfield revolutions.",
+    tip: "Map your design to existing domains, not a brand-new world.",
+    weak: "Tech · Ops", resist: "Big-bang rewrites",
+    keywords: ["domain", "tech debt"]
+  },
+  {
+    tier: "team", name: "Experion", title: "Digital Product Leader, Wholesale Platform", image: "img/Experion.png",
+    types: ["Psychic"],
+    strong: "Client-facing features, integrations and fintech partners, shipping.",
+    least: "Research with no delivery path.",
+    tip: "Bring facts: what ships first and what you’ll measure.",
+    weak: "Client · Tech", resist: "Concepts with no next step",
+    keywords: ["API", "STP"]
+  }
+];
+
+/* =========================================================
+   TYPE BADGES
+   Simple original icons. colour = badge, ink = icon colour.
+   ========================================================= */
+const TYPES = {
+  Normal:   { colour: '#8E9190', icon: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/>' },
+  Fighting: { colour: '#C8325E', icon: '<rect x="4.5" y="7" width="15" height="11.5" rx="3.5" fill="currentColor"/><circle cx="7.4" cy="7.6" r="2.4" fill="currentColor"/><circle cx="11" cy="7" r="2.4" fill="currentColor"/><circle cx="14.6" cy="7" r="2.4" fill="currentColor"/><circle cx="18" cy="7.8" r="2.2" fill="currentColor"/><path d="M9.2 6v4.5M12.8 5.5v5M16.4 6v4.5" stroke="#C8325E" stroke-width="1.3" stroke-linecap="round"/><path d="M6.5 13h7" stroke="#C8325E" stroke-width="1.5" stroke-linecap="round"/><rect x="7.5" y="18" width="9" height="3.5" rx="1" fill="currentColor"/>' },
+  Water:    { colour: '#3E82D0', icon: '<path d="M12 3C12 3 5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3z" fill="currentColor"/>' },
+  Grass:    { colour: '#4FA64A', icon: '<path d="M5 19C5 10 10.5 4.5 20 4.5 20 13.5 14.5 19 5 19z" fill="currentColor"/><path d="M5 19L15 9.5" stroke="#4FA64A" stroke-width="1.6" stroke-linecap="round"/>' },
+  Electric: { colour: '#F2C81E', ink: '#3A2A00', icon: '<path d="M13.5 2L5 13.5h6L9.5 22 19 10h-6l.5-8z" fill="currentColor"/>' },
+  Psychic:  { colour: '#E9576C', icon: '<path fill="currentColor" fill-rule="evenodd" d="M2 12c4-6 16-6 20 0-4 6-16 6-20 0zm10-3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>' },
+  Steel:    { colour: '#4F8496', icon: '<path fill="currentColor" fill-rule="evenodd" d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9L12 3zm0 5.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/>' },
+  Dragon:   { colour: '#1765B8', icon: '<path d="M6 3c5 3.5 7 9 6 18-3-5-5.5-10-6-18z" fill="currentColor"/><path d="M18 3c-5 3.5-7 9-6 18 3-5 5.5-10 6-18z" fill="currentColor" opacity="0.7"/>' },
+  Fairy:    { colour: '#D86FCF', icon: '<path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" fill="currentColor"/>' },
+  Bug:      { colour: '#7FA923', icon: '<ellipse cx="12" cy="14" rx="6" ry="7" fill="currentColor"/><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><path d="M12 8v13" stroke="#7FA923" stroke-width="1.5"/><circle cx="9.3" cy="12" r="1.1" fill="#7FA923"/><circle cx="14.7" cy="16" r="1.1" fill="#7FA923"/>' },
+  Ground:   { colour: '#C9693A', icon: '<path d="M2 19L9 7.5l4 6 3-4.5 6 10H2z" fill="currentColor"/>' },
+  Dark:     { colour: '#4E4858', icon: '<path d="M15 3.5A8.5 8.5 0 1 0 20.5 17 7 7 0 1 1 15 3.5z" fill="currentColor"/>' },
+  Fire:     { colour: '#E8692C', icon: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4.5 2-7 2 1 3 3 3 5 1.5-2 1-6 1-10z" fill="currentColor"/>' },
+  Ice:      { colour: '#4FB9C8', icon: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
+  Poison:   { colour: '#9A55B8', icon: '<circle cx="12" cy="10" r="6.5" fill="currentColor"/><rect x="8" y="15" width="8" height="5" rx="1.5" fill="currentColor"/>' },
+  Flying:   { colour: '#7A97D9', icon: '<path d="M3 14c5-1 8-4 10-9 1 5 4 8 8 9-4 1-7 3-9 6-2-3-5-5-9-6z" fill="currentColor"/>' },
+  Rock:     { colour: '#B2A266', icon: '<path d="M7 5l9-1 5 7-3 9H7l-4-8 4-7z" fill="currentColor"/>' },
+  Ghost:    { colour: '#5B5AA8', icon: '<path d="M5 21V11a7 7 0 0 1 14 0v10l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2L5 21z" fill="currentColor"/>' }
+};
+
+function renderTypes(types) {
+  const box = $('c-types');
+  box.innerHTML = '';
+  (types || []).forEach((name) => {
+    const t = TYPES[name];
+    if (!t) return;
+    const badge = document.createElement('span');
+    badge.className = 'type';
+    badge.style.setProperty('--type', t.colour);
+    if (t.ink) badge.style.setProperty('--type-ink', t.ink);
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', `${name} type`);
+    badge.title = name;
+    badge.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>`;
+    box.appendChild(badge);
+  });
+}
+
+/* Shrink a long name so the tag, name and types fit on one line */
+function fitName(el) { fitLine(el, 25, 16); }
+
+/* Shrink one line of text from max to min px until it fits its box */
+function fitLine(el, max, min) {
+  let size = max;
+  el.style.fontSize = size + 'px';
+  while (el.scrollWidth > el.clientWidth && size > min) {
+    size -= 0.5;
+    el.style.fontSize = size + 'px';
+  }
+}
+
+const LEVELS = [
+  { label: 'Easier', colour: 'var(--easy)', hint: 'A word close to their world. Weave it in naturally.' },
+  { label: 'Harder', colour: 'var(--hard)', hint: 'A word further from what they care about. Translate it into value for them without losing them.' }
+];
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+let pile = [];          // cards left to draw, shuffled
+let current = null;     // stakeholder on screen
+let picked = null;      // chosen level: 0 easier, 1 harder
+let dealing = false;    // true while a new stakeholder is flipping in
+
+const $ = (id) => document.getElementById(id);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const levelButtons = Array.from(document.querySelectorAll('.lvl'));
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function reshuffle() { pile = shuffle(CARDS); }
+
+function updateCounter() {
+  $('counter').textContent = `${pile.length}/${CARDS.length}`;
+}
+
+function renderCard(card) {
+  const tier = TIERS[card.tier];
+  const el = $('card');
+  el.style.setProperty('--band', tier.band);
+  el.style.setProperty('--panel', tier.panel);
+  el.style.setProperty('--art-bg', tier.artBg);
+  el.style.setProperty('--glow', tier.glow);
+
+  $('c-tag').textContent = tier.label;
+  $('c-name').textContent = card.name;
+  renderTypes(card.types);
+  $('c-title').textContent = card.title;
+  $('c-strong').textContent = card.strong;
+  $('c-least').textContent = card.least;
+  $('c-tip').textContent = card.tip;
+  $('c-weak').textContent = card.weak;
+  $('c-resist').textContent = card.resist;
+
+  const art = $('c-art');
+  art.innerHTML = '';
+  if (card.image) {
+    const img = document.createElement('img');
+    img.src = card.image;
+    img.alt = card.name;
+    art.appendChild(img);
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'art-placeholder';
+    ph.textContent = `Add ${card.name} artwork here`;
+    art.appendChild(ph);
+  }
+}
+
+/* ---------- Challenge cards ---------- */
+function fillLevels(card) {
+  levelButtons.forEach((btn, i) => {
+    const el = btn.querySelector('.lvl-word');
+    el.textContent = card.keywords[i];
+    fitWord(el);
+  });
+}
+
+/* Shrink a keyword until its longest word fits the small card, never splitting words */
+function fitWord(el) {
+  let size = 21;
+  el.style.fontSize = size + 'px';
+  while ((el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) && size > 10) {
+    size -= 1;
+    el.style.fontSize = size + 'px';
+  }
+}
+if (document.fonts) {
+  document.fonts.ready.then(() => levelButtons.forEach((btn) => fitWord(btn.querySelector('.lvl-word'))));
+}
+
+function resetLevels() {
+  picked = null;
+  levelButtons.forEach((btn, i) => {
+    btn.classList.remove('is-flipped', 'is-dimmed');
+    btn.disabled = false;
+    btn.removeAttribute('aria-pressed');
+    btn.setAttribute('aria-label', `${LEVELS[i].label} keyword, face down`);
+  });
+  $('pick-heading').textContent = 'Choose your elevator pitch level';
+  $('again').disabled = true;
+}
+
+function pickLevel(i) {
+  if (!current || dealing || picked !== null) return;
+  picked = i;
+  const word = current.keywords[i];
+
+  levelButtons.forEach((btn, j) => {
+    btn.disabled = true;
+    if (j === i) {
+      btn.classList.add('is-flipped');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-label', `${LEVELS[i].label} keyword: ${word}`);
+    } else {
+      btn.classList.add('is-dimmed');
+    }
+  });
+
+  $('pick-heading').textContent = 'Your keyword for the pitch';
+  $('sr-status').textContent = `Your keyword: ${word}`;
+  $('again').disabled = false;
+  $('again').focus();
+}
+
+function chooseAgain() {
+  resetLevels();
+  levelButtons[0].focus();
+}
+
+/* ---------- Drawing stakeholders ---------- */
+function draw() {
+  $('toast').textContent = '';
+  if (pile.length === 0) {
+    reshuffle();
+    $('toast').textContent = 'Deck reshuffled.';
+  }
+
+  current = pile.pop();
+  dealing = true;
+
+  $('deck').classList.add('is-small');
+  $('deck-label').textContent = 'Or tap to draw';
+  $('stage').classList.add('is-visible');
+
+  // Turn everything face down, swap the content, then reveal the stakeholder
+  const flip = $('flip');
+  flip.classList.remove('is-flipped');
+  resetLevels();
+  setTimeout(() => {
+    renderCard(current);
+    fitName($('c-name'));
+    fitLine($('c-title'), 14, 10.5);
+    fillLevels(current);
+    flip.classList.add('is-flipped');
+    dealing = false;
+  }, reduceMotion ? 0 : 320);
+
+  updateCounter();
+}
+
+/* Gentle 3D tilt on the revealed card, like holding a real one */
+function setupTilt() {
+  if (reduceMotion) return;
+  const flip = $('flip');
+  const tilt = $('tilt');
+  flip.addEventListener('mousemove', (e) => {
+    if (!flip.classList.contains('is-flipped')) return;
+    const r = flip.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    tilt.style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+  });
+  flip.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
+}
+
+$('deck').addEventListener('click', draw);
+$('next').addEventListener('click', draw);
+$('again').addEventListener('click', chooseAgain);
+levelButtons.forEach((btn, i) => btn.addEventListener('click', () => pickLevel(i)));
+
+reshuffle();
+updateCounter();
+resetLevels();
+setupTilt();
+
+/* =========================================================
+   PREP TIMER
+   Default length and step are set here.
+   ========================================================= */
+const TIMER_DEFAULT = 60;   // seconds
+const TIMER_STEP = 30;       // seconds added or removed by + and -
+const TIMER_MIN = 30;
+const TIMER_MAX = 600;
+
+let tDuration = TIMER_DEFAULT * 1000;
+let tRemaining = tDuration;
+let tEndAt = 0;
+let tTick = null;
+let audioCtx = null;
+
+function formatTime(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const sec = String(total % 60).padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+function renderTimer() {
+  const running = tTick !== null;
+  $('t-display').textContent = formatTime(tRemaining);
+  $('timer').classList.toggle('is-warning', running && tRemaining <= 10000);
+  $('timer').classList.toggle('is-running', running);
+  const go = $('t-start');
+  go.textContent = running ? 'Pause' : 'Start';
+  go.classList.toggle('is-running', running);
+  $('t-minus').disabled = running ? tRemaining <= TIMER_STEP * 1000 : tDuration <= TIMER_MIN * 1000;
+  $('t-plus').disabled = !running && tDuration >= TIMER_MAX * 1000;
+}
+
+function beep() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.3, 0.6].forEach((at) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + at);
+      gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + at + 0.22);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + at);
+      osc.stop(audioCtx.currentTime + at + 0.25);
+    });
+  } catch (e) { /* sound is optional */ }
+}
+
+function stopTick() {
+  clearInterval(tTick);
+  tTick = null;
+}
+
+function tick() {
+  tRemaining = tEndAt - Date.now();
+  if (tRemaining <= 0) {
+    tRemaining = 0;
+    stopTick();
+    $('timer').classList.remove('is-warning');
+    $('timer').classList.add('is-done');
+    $('sr-status').textContent = 'Time is up.';
+    beep();
+  }
+  renderTimer();
+}
+
+function startPause() {
+  if (tTick !== null) {               // pause
+    tRemaining = tEndAt - Date.now();
+    stopTick();
+    renderTimer();
+    return;
+  }
+  if (tRemaining <= 0) tRemaining = tDuration;   // start again after time's up
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+  $('timer').classList.remove('is-done');
+  $('sr-status').textContent = `Timer started: ${formatTime(tRemaining)}`;
+  tEndAt = Date.now() + tRemaining;
+  tTick = setInterval(tick, 200);
+  renderTimer();
+}
+
+function resetTimer() {
+  stopTick();
+  tRemaining = tDuration;
+  $('timer').classList.remove('is-done', 'is-warning');
+  renderTimer();
+}
+
+function adjustTimer(direction) {
+  const step = direction * TIMER_STEP * 1000;
+  if (tTick !== null) {               // running: change the time left
+    tEndAt = Math.max(Date.now() + 1000, tEndAt + step);
+    tRemaining = tEndAt - Date.now();
+  } else {                            // stopped: change the length
+    tDuration = Math.min(TIMER_MAX * 1000, Math.max(TIMER_MIN * 1000, tDuration + step));
+    tRemaining = tDuration;
+    $('timer').classList.remove('is-done');
+  }
+  renderTimer();
+}
+
+$('t-start').addEventListener('click', startPause);
+$('t-reset').addEventListener('click', resetTimer);
+$('t-minus').addEventListener('click', () => adjustTimer(-1));
+$('t-plus').addEventListener('click', () => adjustTimer(1));
+renderTimer();
+</script>
+</body>
+</html>
